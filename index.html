@@ -4,53 +4,332 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>용마마켓</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0..1,0">
 <style>
-  :root { --red:#e60012; --bg:#fff; --fg:#222; --sub:#777; --line:#eee; --card:#f6f6f6; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#16161a; --fg:#eee; --sub:#999; --line:#2a2a30; --card:#222228; } }
-  * { box-sizing:border-box; margin:0; }
-  body { background:#ddd; font-family:-apple-system,"Noto Sans KR",sans-serif; color:var(--fg); }
-  @media (prefers-color-scheme: dark) { body { background:#000; } }
-  #app { max-width:430px; height:100vh; margin:0 auto; background:var(--bg); display:flex; flex-direction:column; position:relative; overflow:hidden; }
-  header { padding:14px 16px; font-weight:800; font-size:18px; border-bottom:1px solid var(--line); }
-  main { flex:1; overflow-y:auto; padding:12px; }
-  nav { display:flex; border-top:1px solid var(--line); }
-  nav button { flex:1; padding:12px 0; border:0; background:none; color:var(--sub); font-size:13px; cursor:pointer; }
-  nav button.on { color:var(--red); font-weight:700; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 10px; }
-  .card { cursor:pointer; position:relative; }
-  .thumb { width:100%; aspect-ratio:1; border-radius:12px; background:var(--card); object-fit:cover; display:block; }
-  .src { position:absolute; left:6px; top:6px; background:#0009; color:#fff; font-size:11px; padding:2px 6px; border-radius:6px; }
-  .heart { position:absolute; right:6px; top:4px; font-size:22px; background:none; border:0; cursor:pointer; color:#fff; text-shadow:0 0 4px #0008; }
-  .heart.on { color:#ff3b4e; }
-  .t { font-size:13px; margin-top:6px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .p { font-weight:800; font-size:15px; }
-  .g { color:#1a9e4b; font-size:12px; font-weight:600; }
-  .s { color:var(--sub); font-size:11px; }
-  .empty { text-align:center; color:var(--sub); padding:60px 0; }
-  #detail { position:absolute; inset:0; background:var(--bg); overflow-y:auto; display:none; z-index:5; }
-  #detail .top { position:sticky; top:0; display:flex; justify-content:space-between; padding:10px 12px; background:var(--bg); z-index:4; border-bottom:1px solid var(--line); }
-  #detail .top button { border:0; background:none; font-size:24px; color:var(--fg); cursor:pointer; }
-  .slider-wrap { position:relative; background:var(--card); }
-  .pics { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; scrollbar-width:none; }
-  .pics::-webkit-scrollbar { display:none; }
-  .pics img { flex:0 0 100%; width:100%; scroll-snap-align:center; aspect-ratio:1; object-fit:cover; background:var(--card); display:block; }
-  .slide-btn { position:absolute; top:50%; transform:translateY(-50%); width:34px; height:34px; border-radius:50%; border:0; background:#0008; color:#fff; font-size:18px; line-height:1; cursor:pointer; z-index:2; display:flex; align-items:center; justify-content:center; }
-  .slide-btn.prev { left:10px; }
-  .slide-btn.next { right:10px; }
-  .slide-badge { position:absolute; right:10px; bottom:10px; background:#0009; color:#fff; font-size:12px; padding:3px 9px; border-radius:999px; z-index:2; }
-  .dots { display:flex; justify-content:center; gap:6px; padding:10px 0 2px; }
-  .dot { width:7px; height:7px; border-radius:50%; background:var(--line); border:0; padding:0; cursor:pointer; }
-  .dot.on { background:var(--red); width:18px; border-radius:999px; }
-  .body { padding:16px 16px 100px; }
-  .seller { display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--line); margin-bottom:14px; }
-  .fab { position:absolute; right:16px; bottom:20px; background:var(--red); color:#fff; padding:14px 20px; border-radius:28px; text-decoration:none; font-weight:700; box-shadow:0 4px 12px #0004; z-index:6; }
-  .sum { background:var(--card); border-radius:12px; padding:14px; margin-bottom:12px; }
-  .sum div { display:flex; justify-content:space-between; padding:3px 0; }
-  .form { display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:6px; margin-bottom:12px; }
-  .form input { padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); min-width:0; }
-  .form button { background:var(--red); color:#fff; border:0; border-radius:8px; padding:0 12px; cursor:pointer; }
-  .row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); font-size:14px; }
-  .row button { border:0; background:none; color:var(--sub); cursor:pointer; margin-left:8px; }
+  :root {
+    --accent: #ea6a2c;
+    --accent-soft: #fff2eb;
+    --accent-hover: #d85c20;
+    --bg: #fff;
+    --fg: #222;
+    --sub: #777;
+    --line: #eee;
+    --card: #f6f6f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --accent: #f2844c;
+      --accent-soft: rgba(242, 132, 76, 0.16);
+      --accent-hover: #e0723a;
+      --bg: #16161a;
+      --fg: #eee;
+      --sub: #999;
+      --line: #2a2a30;
+      --card: #222228;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #ddd; font-family: -apple-system, "Noto Sans KR", sans-serif; color: var(--fg); }
+  @media (prefers-color-scheme: dark) { body { background: #000; } }
+
+  .ms {
+    font-family: 'Material Symbols Rounded';
+    font-weight: 500;
+    font-style: normal;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    direction: ltr;
+    font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    transition: font-variation-settings 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .ms.fill { font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24; }
+
+  #app {
+    max-width: 430px;
+    height: 100vh;
+    margin: 0 auto;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  header {
+    padding: 14px 16px;
+    font-weight: 800;
+    font-size: 18px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  header .ms { color: var(--accent); font-size: 22px; font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24; }
+
+  main { flex: 1; overflow-y: auto; padding: 12px 12px 20px; }
+
+  /* Salmon Bottombar */
+  nav {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+    padding: 6px 8px 8px;
+  }
+  .nav-indicator {
+    position: absolute;
+    top: 6px;
+    bottom: 8px;
+    left: 8px;
+    width: calc((100% - 16px) / 3);
+    background: var(--accent-soft);
+    border-radius: 14px;
+    transform: translateX(calc(var(--tab-idx, 0) * 100%));
+    transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+    pointer-events: none;
+    z-index: 0;
+  }
+  nav button {
+    position: relative;
+    z-index: 1;
+    padding: 8px 4px;
+    border: 0;
+    background: none;
+    color: var(--sub);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    border-radius: 14px;
+    transition: color 0.22s ease;
+  }
+  nav button .ms { font-size: 22px; }
+  nav button.on { color: var(--accent); font-weight: 700; }
+  nav button.on .ms {
+    transform: translateY(-2px) scale(1.08);
+    font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+  }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; }
+  .card { cursor: pointer; position: relative; }
+  .thumb { width: 100%; aspect-ratio: 1; border-radius: 12px; background: var(--card); object-fit: cover; display: block; }
+  .src { position: absolute; left: 6px; top: 6px; background: #0009; color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 6px; }
+  .heart {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #0006;
+    border: 0;
+    cursor: pointer;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+  }
+  .heart .ms { font-size: 19px; }
+  .heart:active { transform: scale(0.86); }
+  .heart.on { background: var(--accent-soft); color: var(--accent); }
+  .heart.on .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24; }
+
+  .t { font-size: 13px; margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .p { font-weight: 800; font-size: 15px; margin-top: 2px; }
+  .g { color: var(--accent); font-size: 12px; font-weight: 600; margin-top: 2px; }
+  .s { color: var(--sub); font-size: 11px; margin-top: 2px; }
+  .empty { text-align: center; color: var(--sub); padding: 60px 0; font-size: 14px; line-height: 1.6; }
+
+  /* Detail View */
+  #detail {
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    overflow-y: auto;
+    display: none;
+    z-index: 10;
+  }
+  .slider-wrap {
+    position: relative;
+    background: var(--card);
+    padding: 12px 16px 6px;
+  }
+  .back-overlay {
+    position: absolute;
+    top: 20px;
+    left: 24px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(22, 22, 26, 0.62);
+    color: #fff;
+    cursor: pointer;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(6px);
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
+  .back-overlay:hover { background: var(--accent); }
+  .back-overlay:active { transform: scale(0.92); }
+  .back-overlay .ms { font-size: 21px; }
+
+  .pics {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    border-radius: 14px;
+    max-height: 270px;
+  }
+  .pics::-webkit-scrollbar { display: none; }
+  .pics img {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 270px;
+    scroll-snap-align: center;
+    object-fit: contain;
+    background: var(--card);
+    display: block;
+    border-radius: 14px;
+  }
+  .slide-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 0;
+    background: #0007;
+    color: #fff;
+    cursor: pointer;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .slide-btn.prev { left: 22px; }
+  .slide-btn.next { right: 22px; }
+  .slide-btn .ms { font-size: 20px; }
+  .slide-badge {
+    position: absolute;
+    right: 24px;
+    bottom: 14px;
+    background: #0009;
+    color: #fff;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    z-index: 3;
+  }
+  .dots { display: flex; justify-content: center; gap: 6px; padding: 10px 0 4px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line); border: 0; padding: 0; cursor: pointer; transition: all 0.2s ease; }
+  .dot.on { background: var(--accent); width: 18px; border-radius: 999px; }
+
+  /* Gap between photo container and body container: Wishlist bar */
+  .wish-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    margin: 4px 0 6px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: var(--accent-soft);
+  }
+  .wish-meta { font-size: 12px; color: var(--sub); font-weight: 600; }
+  .wish-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    background: var(--bg);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .wish-btn .ms { font-size: 18px; }
+  .wish-btn.on {
+    background: var(--accent);
+    color: #fff;
+  }
+  .wish-btn.on .ms { font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24; }
+
+  .body { padding: 12px 16px 32px; }
+  .seller {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 14px;
+  }
+  .detail-link-wrap {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .detail-btn {
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .detail-btn:hover {
+    background: var(--accent);
+    color: #fff;
+  }
+  .detail-btn .ms { font-size: 18px; }
+
+  /* Ledger */
+  .sum { background: var(--accent-soft); border: 1px solid rgba(234, 106, 44, 0.2); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .sum div { display: flex; justify-content: space-between; padding: 3px 0; font-size: 14px; }
+  .form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 6px; margin-bottom: 12px; }
+  .form input { padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); min-width: 0; }
+  .form input:focus { outline: none; border-color: var(--accent); }
+  .form button {
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .form button:hover { background: var(--accent-hover); }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .row button { border: 0; background: none; color: var(--sub); cursor: pointer; margin-left: 8px; vertical-align: middle; }
+  .row button:hover { color: var(--accent); }
+  .row button .ms { font-size: 18px; }
 </style>
 </head>
 <body>
@@ -67,19 +346,30 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const safeUrl = u => /^https?:\/\//.test(u) ? u : '#';
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const icon = (name, cls = '') => `<span class="ms ${cls}">${name}</span>`;
 
 let items = [], favs = new Set(load('favs', [])), ledger = load('ledger', []), tab = 'home';
 let slideIdx = 0, slideTotal = 0;
-const TABS = [['home', '🏠 홈'], ['fav', '❤️ 즐겨찾기'], ['book', '📒 가계부']];
+const TABS = [
+  ['home', 'home', '홈'],
+  ['fav', 'favorite', '즐겨찾기'],
+  ['book', 'menu_book', '가계부']
+];
+const HEADERS = {
+  home: ['local_fire_department', '이득 매물'],
+  fav: ['favorite', '즐겨찾기'],
+  book: ['menu_book', '가계부']
+};
 
 const img = (u, cls = '') => `<img class="${cls}" loading="lazy" referrerpolicy="no-referrer" src="${esc(u)}" onerror="this.style.visibility='hidden'">`;
 const profit = it => (it.market_price || 0) - it.price;
 
 function card(it) {
+  const isFav = favs.has(it.id);
   return `<div class="card" onclick="openDetail('${esc(it.id)}')">
     ${it.images?.[0] ? img(it.images[0], 'thumb') : '<div class="thumb"></div>'}
     <span class="src">${esc(it.source)}</span>
-    <button class="heart ${favs.has(it.id) ? 'on' : ''}" onclick="event.stopPropagation();toggleFav('${esc(it.id)}')">${favs.has(it.id) ? '♥' : '♡'}</button>
+    <button class="heart ${isFav ? 'on' : ''}" type="button" onclick="event.stopPropagation();toggleFav('${esc(it.id)}')" aria-label="찜하기">${icon('favorite', isFav ? 'fill' : '')}</button>
     <div class="t">${esc(it.title)}</div>
     <div class="p">${won(it.price)}</div>
     ${it.market_price ? `<div class="g">예상 이득 +${won(profit(it))}</div>` : ''}
@@ -98,20 +388,25 @@ function book() {
   return `<div class="sum">
       <div><span>총 매입</span><b>${won(buy)}</b></div>
       <div><span>총 매출 (판매 완료)</span><b>${won(sell)}</b></div>
-      <div><span>실현 순이익</span><b style="color:#1a9e4b">${won(sell - soldBuy)}</b></div></div>
+      <div><span>실현 순이익</span><b style="color:var(--accent)">${won(sell - soldBuy)}</b></div></div>
     <div class="form">
       <input id="lt" placeholder="상품명"><input id="lb" type="number" placeholder="매입가"><input id="ls" type="number" placeholder="판매가">
-      <button onclick="addLedger()">추가</button></div>
+      <button type="button" onclick="addLedger()">추가</button></div>
     ${ledger.length ? ledger.map((e, i) => `<div class="row"><div>${esc(e.title)}<div class="s">${esc(e.date)} · 매입 ${won(e.buy)}</div></div>
-      <div>${e.sell > 0 ? `<b style="color:#1a9e4b">+${won(e.sell - e.buy)}</b>` : '<span style="color:#e08a00">재고</span>'}<button onclick="delLedger(${i})">✕</button></div></div>`).join('')
+      <div>${e.sell > 0 ? `<b style="color:var(--accent)">+${won(e.sell - e.buy)}</b>` : '<span style="color:#e08a00">재고</span>'}<button type="button" onclick="delLedger(${i})" aria-label="삭제">${icon('close')}</button></div></div>`).join('')
       : '<div class="empty">위에서 거래를 기록하세요<br>(판매가를 비우면 재고)</div>'}`;
 }
 
 function render() {
-  $('#title').textContent = { home: '🔥 이득 매물', fav: '❤️ 즐겨찾기', book: '📒 가계부' }[tab];
+  const [hIcon, hText] = HEADERS[tab];
+  $('#title').innerHTML = `${icon(hIcon)}<span>${hText}</span>`;
   $('#main').innerHTML = tab === 'home' ? grid(items, '조건에 맞는 매물이 아직 없어요')
-    : tab === 'fav' ? grid(items.filter(i => favs.has(i.id)), '하트한 매물이 없어요') : book();
-  $('#nav').innerHTML = TABS.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" onclick="go('${k}')">${l}</button>`).join('');
+    : tab === 'fav' ? grid(items.filter(i => favs.has(i.id)), '찜한 매물이 없어요') : book();
+  const idx = TABS.findIndex(([k]) => k === tab);
+  $('#nav').style.setProperty('--tab-idx', idx);
+  $('#nav').innerHTML = `<div class="nav-indicator"></div>` + TABS.map(([k, ic, l]) =>
+    `<button type="button" class="${k === tab ? 'on' : ''}" onclick="go('${k}')">${icon(ic, k === tab ? 'fill' : '')}<span>${l}</span></button>`
+  ).join('');
 }
 
 function go(t) { tab = t; render(); }
@@ -165,30 +460,51 @@ function openDetail(id, keepSlide = 0) {
   slideIdx = keepSlide;
   const imgs = Array.isArray(it.images) ? it.images.filter(Boolean) : [];
   const d = $('#detail'); d.style.display = 'block'; d.scrollTop = 0;
+  const isFav = favs.has(id);
 
   const sliderHtml = imgs.length ? `
     <div class="slider-wrap">
+      <button class="back-overlay" type="button" onclick="closeDetail()" aria-label="뒤로가기">${icon('arrow_back')}</button>
       <div class="pics" id="pics">${imgs.map(u => img(u)).join('')}</div>
       ${imgs.length > 1 ? `
-        <button class="slide-btn prev" type="button" onclick="goSlide(slideIdx - 1)" aria-label="이전 사진">‹</button>
-        <button class="slide-btn next" type="button" onclick="goSlide(slideIdx + 1)" aria-label="다음 사진">›</button>
+        <button class="slide-btn prev" type="button" onclick="goSlide(slideIdx - 1)" aria-label="이전 사진">${icon('chevron_left')}</button>
+        <button class="slide-btn next" type="button" onclick="goSlide(slideIdx + 1)" aria-label="다음 사진">${icon('chevron_right')}</button>
         <span class="slide-badge" id="slideBadge">1 / ${imgs.length}</span>
       ` : ''}
     </div>
     ${imgs.length > 1 ? `<div class="dots" id="dots">${imgs.map((_, i) => `<button class="dot ${i === 0 ? 'on' : ''}" type="button" onclick="goSlide(${i})" aria-label="${i + 1}번째 사진"></button>`).join('')}</div>` : ''}
-  ` : '';
+  ` : `
+    <div class="slider-wrap">
+      <button class="back-overlay" type="button" onclick="closeDetail()" aria-label="뒤로가기">${icon('arrow_back')}</button>
+      <div class="pics"><div style="flex:0 0 100%;height:200px;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;">등록된 사진이 없어요</div></div>
+    </div>
+  `;
 
-  d.innerHTML = `<div class="top"><button onclick="closeDetail()">←</button>
-      <button onclick="toggleFav('${esc(id)}')" style="color:${favs.has(id) ? '#ff3b4e' : 'inherit'}">${favs.has(id) ? '♥' : '♡'}</button></div>
+  d.innerHTML = `
     ${sliderHtml}
+    <div class="wish-bar">
+      <span class="wish-meta">${esc(it.source || '매물')} · ${esc(it.location || '')}</span>
+      <button class="wish-btn ${isFav ? 'on' : ''}" type="button" onclick="toggleFav('${esc(id)}')">
+        ${icon('favorite', isFav ? 'fill' : '')}
+        <span>${isFav ? '찜 완료' : '찜하기'}</span>
+      </button>
+    </div>
     <div class="body">
-      <div class="seller"><div><b>${esc(it.seller || '판매자 정보 없음')}</b><div class="s">${esc(it.location)} · ${esc(it.source)}</div></div>
-        <div style="text-align:right">${it.manner ? `<b style="color:#2f7df6">매너 ${it.manner}°C</b><br>` : ''}<span class="s">거래 ${it.deal_count || 0}회</span></div></div>
+      <div class="seller">
+        <div><b>${esc(it.seller || '판매자 정보 없음')}</b><div class="s">${esc(it.location)} · ${esc(it.source)}</div></div>
+        <div style="text-align:right">${it.manner ? `<b style="color:var(--accent)">매너 ${it.manner}°C</b><br>` : ''}<span class="s">거래 ${it.deal_count || 0}회</span></div>
+      </div>
       <h2 style="font-size:18px">${esc(it.title)}</h2>
       <div class="p" style="font-size:22px;margin:6px 0">${won(it.price)}</div>
       ${it.market_price ? `<div class="g">시세 ${won(it.market_price)} · 예상 이득 +${won(profit(it))}</div>` : ''}
-      <p style="margin-top:16px;line-height:1.6;white-space:pre-wrap">${esc(it.description) || '상세 설명이 없어요. 자세히보기로 원문을 확인하세요.'}</p></div>
-    <a class="fab" href="${esc(safeUrl(it.url))}" target="_blank" rel="noopener">자세히보기 ↗</a>`;
+      <p style="margin-top:16px;line-height:1.65;white-space:pre-wrap">${esc(it.description) || '상세 설명이 없어요. 자세히보기로 원문을 확인하세요.'}</p>
+      <div class="detail-link-wrap">
+        <a class="detail-btn" href="${esc(safeUrl(it.url))}" target="_blank" rel="noopener">
+          <span>원문 자세히보기</span>
+          ${icon('open_in_new')}
+        </a>
+      </div>
+    </div>`;
 
   if (imgs.length > 1) {
     requestAnimationFrame(() => bindSlider(imgs.length));
