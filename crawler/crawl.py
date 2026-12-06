@@ -1,4 +1,4 @@
-"""매물 크롤러: 조건(시세 대비 싼 매물 + 엑셀 기준 LLM 매입 판정)에 맞는 것만 items.json 으로 저장.
+"""매물 크롤러: '닌텐도 칩' 등으로 검색 후 엑셀 시세 및 LLM 프롬프트 기준에 맞는 매물만 items.json 으로 저장.
 GitHub Actions에서 주기적으로 실행됨. 사이트 구조가 바뀌면 각 함수만 고치면 됨.
 """
 
@@ -17,8 +17,6 @@ UA = {
     )
 }
 
-# API 키: 환경변수 우선 사용, 없으면 전달받은 키를 기본값으로 사용
-# (실제 운영 시 GitHub Actions Secrets 또는 환경변수로 관리하는 것을 권장합니다.)
 API_KEY = os.environ.get(
     "MARKET_API_KEY",
     "AQ.Ab8RN6J2CVuxYH_c6T_wv5xHcjNTelQ_iTHGGUDSFSoNY8aDWw",
@@ -31,12 +29,20 @@ LLM_FULL_DB = os.environ.get("LLM_FULL_DB", "0").strip() in ("1", "true", "True"
 LLM_MAX_DB_ROWS = int(os.environ.get("LLM_MAX_DB_ROWS", "25"))
 LLM_APPROVED_DECISIONS = {"적극 매입", "매입 추천", "조건부 매입"}
 
+# 프롬프트에 직접 주입할 본체 기준가 (원)
+CONSOLE_GUIDE_PRICES = {
+    "OLED": 200000,
+    "라이트": 100000,
+    "닌텐도 스위치1": 120000,
+}
+
 CFG_PATH = Path("config.json")
 CFG = json.loads(CFG_PATH.read_text(encoding="utf-8")) if CFG_PATH.exists() else {}
 
-MIN_PROFIT = int(CFG.get("min_profit", 30000))
+MIN_PROFIT = int(CFG.get("min_profit", 8000))
 BAD_WORDS = CFG.get("bad_words", [])
-MIN_PRICE = int(CFG.get("min_price", 30000))
+MIN_PRICE = int(CFG.get("min_price", 5000))
+SEARCH_QUERIES = CFG.get("search_queries", ["닌텐도 칩"])
 
 # 무한 스크롤(페이지네이션) 설정
 MAX_PAGES_BUNJANG = int(CFG.get("max_pages_bunjang", 5))
@@ -45,7 +51,7 @@ MAX_PAGES_DAANGN = int(CFG.get("max_pages_daangn", 3))
 
 # 엑셀 시세 및 LLM 프롬프트 파일 설정
 EXCEL_PATH = CFG.get("excel_path", "nintendo_switch_resell_150.xlsx")
-EXCEL_SHEET = CFG.get("excel_sheet", 0)  # 시트명 또는 0(첫 번째 시트)
+EXCEL_SHEET = CFG.get("excel_sheet", 0)
 EXCEL_KEYWORD_COL = CFG.get("excel_keyword_col", "게임명")
 EXCEL_PRICE_COL = CFG.get("excel_price_col", "칩 단품 산정 기준가")
 
@@ -113,12 +119,10 @@ EXCEL_KB = load_excel_knowledge_base(EXCEL_PATH)
 
 
 def load_market_prices() -> dict:
-    """엑셀 파일이 있으면 엑셀에서 시세를 읽고, 없으면 config.json의 market을 사용."""
-    market = dict(CFG.get("market", {}))
+    """엑셀 파일에서 검색/비교용 게임 시세를 로드."""
     excel_file = Path(EXCEL_PATH)
-
     if not excel_file.exists():
-        return market
+        return {}
 
     try:
         import pandas as pd
@@ -128,7 +132,6 @@ def load_market_prices() -> dict:
         df = pd.read_excel(excel_file, sheet_name=target_sheet)
 
         kw_col = EXCEL_KEYWORD_COL if EXCEL_KEYWORD_COL in df.columns else "상품명"
-        # 기준가 컬럼 우선 선택
         price_candidates = [
             EXCEL_PRICE_COL,
             "칩 단품 산정 기준가",
@@ -141,28 +144,27 @@ def load_market_prices() -> dict:
             excel_market = {}
             for _, row in df.iterrows():
                 kw = str(row[kw_col] or "").strip()
+                clean_kw = re.sub(r"\s*\([^)]*\)", "", kw).strip()
                 raw_price = row[price_col]
-                if not kw or pd.isna(raw_price):
+                if not clean_kw or pd.isna(raw_price):
                     continue
                 cleaned = re.sub(r"[^\d.]", "", str(raw_price))
                 if not cleaned:
                     continue
                 clean_price = int(float(cleaned))
                 if clean_price > 0:
-                    excel_market[kw] = clean_price
+                    excel_market[clean_kw] = clean_price
             if excel_market:
                 print(f"[excel] '{excel_file}'({price_col})에서 {len(excel_market)}개 시세 로드 완료")
                 return excel_market
         else:
-            print(
-                f"[excel-skip] '{kw_col}' 또는 시세 열이 없어 config.json 시세 유지"
-            )
+            print(f"[excel-skip] '{kw_col}' 또는 시세 열이 없어 빈 시세 테이블 사용")
     except ImportError:
-        print("[excel-skip] pandas/openpyxl 미설치로 config.json 시세 유지 (pip install pandas openpyxl)")
+        print("[excel-skip] pandas/openpyxl 미설치 (pip install pandas openpyxl)")
     except Exception as e:
-        print(f"[excel-skip] 엑셀 읽기 실패({e}), config.json 시세 유지")
+        print(f"[excel-skip] 엑셀 읽기 실패({e})")
 
-    return market
+    return {}
 
 
 MARKET = load_market_prices()
@@ -530,11 +532,40 @@ def enrich_detail(it):
     return it
 
 
+def _norm_text(s: str) -> str:
+    return re.sub(r"[^가-힣a-z0-9]", "", s.lower())
+
+
 def market_price(title):
-    t = title.lower()
+    """제목에서 가장 길게 일치하는 게임 시세를 반환(본체 키워드 포함 시 LLM 평가로 넘기기 위해 매물가 기준값 반환)."""
+    t_raw = title.lower()
+    t_norm = _norm_text(title)
+
+    best_len = 0
+    best_price = 0
+
     for k, v in MARKET.items():
-        if all(w in t for w in k.replace("닌텐도 ", "").lower().split()):
-            return int(v)
+        clean_k = k.replace("닌텐도 ", "").strip()
+        words = [w for w in clean_k.lower().split() if w]
+        k_norm = _norm_text(clean_k)
+
+        matched = False
+        if words and all(w in t_raw for w in words):
+            matched = True
+        elif len(k_norm) >= 2 and k_norm in t_norm:
+            matched = True
+
+        if matched and len(k_norm) > best_len:
+            best_len = len(k_norm)
+            best_price = int(v)
+
+    if best_price > 0:
+        return best_price
+
+    # 엑셀 게임명과 매칭되지 않았어도 본체 키워드가 보이면 LLM 프롬프트 기준가 판단으로 넘김
+    if any(w in t_raw for w in ("oled", "라이트", "스위치1", "닌텐도 스위치")):
+        return -1
+
     return 0
 
 
@@ -562,7 +593,7 @@ def _select_relevant_db_rows(title: str, price_db: list, max_rows: int = LLM_MAX
 
 
 def build_llm_prompt(item: dict, kb: dict = EXCEL_KB) -> str:
-    """엑셀 파일(매입기준_프롬프트, 가격DB_150, 출처_검증메모)을 반영해 LLM 프롬프트를 생성."""
+    """엑셀 기준 및 프롬프트 본체 기준가(OLED 20만, 라이트 10만, 스위치1 12만)를 반영해 프롬프트 생성."""
     relevant_db = _select_relevant_db_rows(item.get("title", ""), kb.get("price_db", []))
     source_notes = kb.get("source_notes", [])[:10]
 
@@ -572,6 +603,10 @@ def build_llm_prompt(item: dict, kb: dict = EXCEL_KB) -> str:
         "- 케이스 포함 기준가가 없으면 정상 정품 케이스에 한해 칩 단품 기준가 +2,000원 추정\n"
         "- 칩 단품 기준가가 없으면 케이스 포함 기준가 -2,000원 추정\n"
         "- 일괄판매, 본체 포함, DLC/계정, 미끼 매물, 신뢰도 C/저수익 매물은 보수적으로 판단"
+    )
+
+    console_lines = "\n".join(
+        f"- {name} 기준가: {price:,}원" for name, price in CONSOLE_GUIDE_PRICES.items()
     )
 
     payload = {
@@ -586,17 +621,23 @@ def build_llm_prompt(item: dict, kb: dict = EXCEL_KB) -> str:
             "url": item.get("url"),
             "min_profit_target": MIN_PROFIT,
         },
+        "console_reference_prices": CONSOLE_GUIDE_PRICES,
         "matched_price_db": relevant_db,
         "source_verification_notes": source_notes,
     }
 
-    return f"""너는 대한민국 중고거래 시장에서 Nintendo Switch 1·2 실물 게임 카드를 전문적으로 매입·재판매하는 가격 분석 AI다.
-아래 [엑셀 매입 기준 및 원칙]과 [엑셀 가격DB 및 출처 메모]를 엄격히 적용해 [크롤링 매물]을 분석하라.
+    return f"""너는 대한민국 중고거래 시장에서 Nintendo Switch 1·2 실물 게임 카드 및 본체를 전문적으로 매입·재판매하는 가격 분석 AI다.
+아래 [엑셀 매입 기준 및 원칙], [본체 기준가 지침], [엑셀 가격DB 및 출처 메모]를 엄격히 적용해 [크롤링 매물]을 분석하라.
 
 [엑셀 매입 기준 및 원칙]
 {rules_text}
 - 추가 운영 기준: 최소 목표 순이익은 {MIN_PROFIT:,}원이다.
 - 시세가 불확실하거나 구성/판본/일괄/미끼가 의심되면 보수적으로 '판단 보류' 또는 '매입 비추천'으로 판정하라.
+
+[본체 기준가 지침 (프롬프트 직접 반영)]
+{console_lines}
+- 매물이 본체(OLED / 라이트 / 닌텐도 스위치1)인 경우 위 기준가를 참고가로 삼아 매입가와 예상 순이익을 계산하라.
+- 게임칩과 본체가 함께 섞인 매물이면 구성품을 명확히 분리해 보수적으로 판정하라.
 
 [엑셀 가격DB 및 출처 메모 + 크롤링 매물 데이터]
 {json.dumps(payload, ensure_ascii=False, indent=2)}
@@ -604,9 +645,9 @@ def build_llm_prompt(item: dict, kb: dict = EXCEL_KB) -> str:
 반드시 아래 JSON 스키마로만 응답하라(마크다운 코드블록 없이 순수 JSON 권장):
 {{
   "buy_decision": "적극 매입 | 매입 추천 | 조건부 매입 | 매입 비추천 | 판단 보류",
-  "matched_game": "매칭된 정식 게임명 또는 미확인",
-  "platform": "Switch 1 | Switch 2 | 불명",
-  "package_type": "칩 단품 | 케이스 포함 | 일괄/기타 | 불명",
+  "matched_game": "매칭된 정식 게임명 또는 본체명/미확인",
+  "platform": "Switch 1 | Switch 2 | OLED | 라이트 | 불명",
+  "package_type": "칩 단품 | 케이스 포함 | 본체 | 일괄/기타 | 불명",
   "reference_market_price": 0,
   "first_offer_price": 0,
   "max_buy_price": 0,
@@ -632,7 +673,7 @@ def _parse_llm_json(raw_text: str) -> dict:
 
 
 def evaluate_item_with_llm(item: dict) -> dict:
-    """엑셀 기반 프롬프트로 단일 매물을 LLM에 질의하고 평가 결과를 반환."""
+    """엑셀 + 본체 기준가 프롬프트로 단일 매물을 LLM에 질의하고 평가 결과를 반환."""
     if not GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY 환경변수가 설정되지 않았습니다.")
 
@@ -672,35 +713,45 @@ def evaluate_item_with_llm(item: dict) -> dict:
 
 def main():
     found = {}
-    for q in MARKET:
+    queries = SEARCH_QUERIES if SEARCH_QUERIES else ["닌텐도 칩"]
+    print(f"[search] 검색 키워드: {queries} / 엑셀 시세 DB: {len(MARKET)}종")
+
+    for q in queries:
         for fn in (bunjang, daangn, joongna):
             try:
-                for it in fn(q):
+                items = fn(q)
+                print(f"[fetch] {fn.__name__} '{q}': {len(items)}건")
+                for it in items:
                     found[it["id"]] = it
             except Exception as e:
                 print(f"[skip] {fn.__name__} '{q}': {e}")
             time.sleep(1.5)
 
+    print(f"[total] 중복 제거 후 총 {len(found)}건 수집")
+
     good = []
+    matched_count = 0
     for it in found.values():
         if any(w in it["title"] for w in BAD_WORDS) or it["price"] < MIN_PRICE:
             continue
 
-        # 1차 가격 필터 (엑셀 기준가 대비 MIN_PROFIT 이상 저렴한 후보 선별)
         mp = market_price(it["title"])
-        if not mp or mp - it["price"] < MIN_PROFIT:
+        if mp == 0:
+            continue
+        matched_count += 1
+
+        # 엑셀 기준가(mp > 0)가 있으면 1차 가격 차이를 확인하고, 본체 후보(mp == -1)는 LLM으로 넘김
+        if mp > 0 and mp - it["price"] < MIN_PROFIT:
             continue
 
-        it.update(market_price=mp, deal_count=0, manner=0)
+        it.update(market_price=max(mp, 0), deal_count=0, manner=0)
 
-        # 상세 페이지 보강 (본문/설명/이미지 확보 후 LLM에 전달)
         try:
             enrich_detail(it)
             time.sleep(1.0)
         except Exception as e:
             print(f"[detail-skip] {it['id']} {it['url']}: {e}")
 
-        # 2차 LLM 정밀 판정 (엑셀 매입기준 프롬프트 + 가격DB 반영)
         if GEMINI_API_KEY:
             try:
                 llm_eval = evaluate_item_with_llm(it)
@@ -726,10 +777,13 @@ def main():
                 print(f"[llm-error] {it['id']} '{it['title']}': {e}")
                 continue
         else:
+            if mp <= 0:
+                continue
             it["estimated_profit"] = mp - it["price"]
 
         good.append(it)
 
+    print(f"[summary] 후보 매칭 {matched_count}건 -> 최종 통과 {len(good)}건")
     good.sort(
         key=lambda x: x.get("estimated_profit", x["market_price"] - x["price"]),
         reverse=True,
