@@ -1,10 +1,24 @@
 {
-  "market": {
-    "닌텐도 스위치 oled": 270000,
-    "닌텐도 스위치 라이트": 130000,
-    "닌텐도 스위치": 200000
-  },
-  "min_profit": 30000,
-  "min_price": 30000,
-  "bad_words": ["삽니다", "구매", "고장", "부품", "수리", "케이스", "독만", "조이콘만", "교환"]
+  "excel_path": "nintendo_switch_resell_150.xlsx",
+  "search_queries": [
+    "닌텐도 칩"
+  ],
+  "min_profit": 8000,
+  "min_price": 5000,
+  "max_pages_bunjang": 5,
+  "max_pages_joongna": 5,
+  "max_pages_daangn": 3,
+  "bad_words": [
+    "삽니다",
+    "구매",
+    "고장",
+    "부품",
+    "수리",
+    "독만",
+    "조이콘만",
+    "교환",
+    "공케이스",
+    "빈케이스",
+    "케이스만"
+  ]
 }
