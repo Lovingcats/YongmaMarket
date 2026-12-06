@@ -36,6 +36,7 @@ CONSOLE_GUIDE_PRICES = {
     "닌텐도 스위치1": 120000,
 }
 
+# 프로젝트 루트에서 `python crawler/crawler.py`로 실행하는 기준
 CFG_PATH = Path("config.json")
 CFG = json.loads(CFG_PATH.read_text(encoding="utf-8")) if CFG_PATH.exists() else {}
 
@@ -49,8 +50,8 @@ MAX_PAGES_BUNJANG = int(CFG.get("max_pages_bunjang", 5))
 MAX_PAGES_JOONGNA = int(CFG.get("max_pages_joongna", 5))
 MAX_PAGES_DAANGN = int(CFG.get("max_pages_daangn", 3))
 
-# 엑셀 시세 및 LLM 프롬프트 파일 설정
-EXCEL_PATH = CFG.get("excel_path", "nintendo_switch_resell_150.xlsx")
+# 엑셀 시세 및 LLM 프롬프트 파일 설정 (방법 A: config.json의 excel_path 사용)
+EXCEL_PATH = CFG.get("excel_path", "crawler/nintendo_switch_resell_150.xlsx")
 EXCEL_SHEET = CFG.get("excel_sheet", 0)
 EXCEL_KEYWORD_COL = CFG.get("excel_keyword_col", "게임명")
 EXCEL_PRICE_COL = CFG.get("excel_price_col", "칩 단품 산정 기준가")
@@ -537,7 +538,7 @@ def _norm_text(s: str) -> str:
 
 
 def market_price(title):
-    """제목에서 가장 길게 일치하는 게임 시세를 반환(본체 키워드 포함 시 LLM 평가로 넘기기 위해 매물가 기준값 반환)."""
+    """제목에서 가장 길게 일치하는 게임 시세를 반환(본체 키워드 포함 시 LLM 평가로 넘기기 위해 -1 반환)."""
     t_raw = title.lower()
     t_norm = _norm_text(title)
 
@@ -562,7 +563,6 @@ def market_price(title):
     if best_price > 0:
         return best_price
 
-    # 엑셀 게임명과 매칭되지 않았어도 본체 키워드가 보이면 LLM 프롬프트 기준가 판단으로 넘김
     if any(w in t_raw for w in ("oled", "라이트", "스위치1", "닌텐도 스위치")):
         return -1
 
@@ -740,7 +740,6 @@ def main():
             continue
         matched_count += 1
 
-        # 엑셀 기준가(mp > 0)가 있으면 1차 가격 차이를 확인하고, 본체 후보(mp == -1)는 LLM으로 넘김
         if mp > 0 and mp - it["price"] < MIN_PROFIT:
             continue
 
